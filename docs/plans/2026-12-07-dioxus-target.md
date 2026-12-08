@@ -32,7 +32,8 @@ flags were read from the `dx` 0.7.11 source and have not been run.
 - [ ] **Step 1:** `rustup target add wasm32-unknown-unknown`
 - [ ] **Step 2:** `cargo install dioxus-cli --version 0.7.11 --locked` (can take about 10 minutes; run in background)
 - [ ] **Step 3:** In an empty scratch folder:
-  `dx new --yes --subtemplate Web -o styling=Vanilla -o router=true --vcs none --name spa-app dioxus`
+  `dx new --yes --subtemplate Bare-Bones -o is_router=true -o is_fullstack=false -o is_tailwind=false
+  -o is_prompt=false -o default_platform=web --vcs none --name spa-app dioxus`
   Expected: `dioxus/Cargo.toml` and `dioxus/README.md` starting with `# Development`, and no `.git`.
 - [ ] **Step 4:** In `dioxus/`: `cargo fetch`, then `cargo check --target wasm32-unknown-unknown`. Expected: success.
 - [ ] **Step 5:** `dx serve --web --open`. Expected: the starter opens in the browser. Stop it.
@@ -394,11 +395,17 @@ describe('dioxus', () => {
       'new',
       '--yes',
       '--subtemplate',
-      'Web',
+      'Bare-Bones',
       '-o',
-      'styling=Vanilla',
+      'is_router=true',
       '-o',
-      'router=true',
+      'is_fullstack=false',
+      '-o',
+      'is_tailwind=false',
+      '-o',
+      'is_prompt=false',
+      '-o',
+      'default_platform=web',
       '--vcs',
       'none',
       '--name',
