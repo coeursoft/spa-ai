@@ -1,0 +1,11 @@
+{
+  "projects": [
+    { "id": "p1", "name": "Home" },
+    { "id": "p2", "name": "Work" }
+  ],
+  "tasks": [
+    { "id": "t1", "title": "Fix the fence", "done": false, "project": "p1", "due": "2026-12-12" },
+    { "id": "t2", "title": "Send the invoice", "done": false, "project": "p2", "due": "2026-12-09" },
+    { "id": "t3", "title": "Book the dentist", "done": true, "project": "p1" }
+  ]
+}

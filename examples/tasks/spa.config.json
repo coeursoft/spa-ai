@@ -1,0 +1,4 @@
+{
+  "agent": "claude",
+  "frameworks": ["react", "svelte"]
+}
