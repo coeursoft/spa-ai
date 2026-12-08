@@ -69,11 +69,16 @@ const reasonFor = (next: SpecRecord, previous?: SpecRecord): ReasonName | undefi
   return previous.cacheVersion === next.cacheVersion ? undefined : Reason.Cache;
 };
 
-export const planSteps = (project: Project, state: AppState, framework: FrameworkName): Array<Step> => {
+export const planSteps = (
+  project: Project,
+  state: AppState,
+  framework: FrameworkName,
+  rerun: Array<string> = [],
+): Array<Step> => {
   const updates = orderSpecs(project.specs).flatMap((spec): Array<Step> => {
     const previous = state.specs[spec.name];
     const next = record(spec, project, framework);
-    const reason = reasonFor(next, previous);
+    const reason = reasonFor(next, previous) ?? (rerun.includes(spec.name) ? Reason.Rerun : undefined);
     return reason ? [{ reason, name: spec.name, type: spec.type, before: previous?.raw, record: next }] : [];
   });
   const names = project.specs.map(spec => spec.name);

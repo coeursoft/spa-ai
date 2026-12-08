@@ -48,6 +48,11 @@ describe('planSteps', () => {
     expect(summary(planSteps(next, resumed, 'react'))).toEqual(['tasksStore:dependency', 'Open:cache']);
   });
 
+  it('reruns chosen specs that did not change', () => {
+    const steps = planSteps(project(entity('- `id`: string')), state, 'react', ['Open']);
+    expect(summary(steps)).toEqual(['Open:rerun']);
+  });
+
   it('removes deleted specs last', () => {
     const steps = planSteps({ root: '.', specs: [], notes: {} }, state, 'react');
     expect(steps.map(step => step.reason)).toEqual([Reason.Removed, Reason.Removed, Reason.Removed]);

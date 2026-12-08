@@ -26,6 +26,11 @@ check the app for the old variable: code can use a token no spec mentions.
 that runs. It does not rework code already built. `review` reports problems in a built app without editing, and
 `review --fix` fixes them, then verifies. Both rely on the agent reading the code; nothing is measured.
 
+`update` skips what has not changed. `--only TaskForm,ProjectList` also runs those specs again, and `--all` runs
+every spec against the existing code. Use `app` for the shared setup.
+
+Each built app gets a README on how to run it locally. Delete its first line to keep your own edits.
+
 Without a framework, every framework in `spa.config.json` runs. `--agent claude|codex|custom` overrides the config.
 For `custom`, set `"customCommand": ["program", "arg"]`; the prompt arrives on standard input. The tool cannot limit
 what a custom agent does. The Codex flags have not been run against a real Codex install.

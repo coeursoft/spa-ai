@@ -11,7 +11,7 @@ import { buildApp, driftApp, fixApp, openApp, reviewApp, updateApp } from './run
 import type { AgentId, Config, FrameworkName, RunOptions } from './types.js';
 
 const USAGE =
-  'Usage: spa <check|build|update|drift|review> [framework] [--dir path] [--agent name] [--performance] [--fix] [--allow-dirty] [--no-open]';
+  'Usage: spa <check|build|update|drift|review> [framework] [--dir path] [--agent name] [--performance] [--only names] [--all] [--fix] [--allow-dirty] [--no-open]';
 
 const toAgent = (value: unknown): AgentId => {
   const agent = Object.values(AgentName).find(name => name === value);
@@ -59,6 +59,8 @@ export const main = async (argv: Array<string>, log: (line: string) => void): Pr
       'no-open': { type: 'boolean' },
       performance: { type: 'boolean' },
       fix: { type: 'boolean' },
+      only: { type: 'string' },
+      all: { type: 'boolean' },
     },
   });
   const [command, target] = positionals;
@@ -67,10 +69,15 @@ export const main = async (argv: Array<string>, log: (line: string) => void): Pr
     return 1;
   }
   const root = resolve(values.dir ?? '.');
+  if (!existsSync(join(root, 'spec'))) {
+    log(`No spec folder in ${root}. Pass --dir with the folder that holds it, such as --dir examples/tasks`);
+    return 1;
+  }
   const project = loadProject(root);
   const errors = checkProject(project);
   if (errors.length) {
-    errors.forEach(log);
+    // forEach would also hand log the index and the array.
+    errors.forEach(error => log(error));
     return 1;
   }
   if (command === 'check') {
@@ -82,9 +89,21 @@ export const main = async (argv: Array<string>, log: (line: string) => void): Pr
   // Without a framework, the command runs for every one in the config, one after another.
   const frameworks = target ? [toFramework(target)] : config.frameworks;
   const performance = values.performance ?? config.performance;
+  const names = project.specs.map(spec => spec.name);
+  const only = values.only?.split(',').map(name => name.trim()) ?? [];
+  const unknown = only.filter(name => !names.includes(name));
+  if (unknown.length) {
+    log(`Unknown spec "${unknown.join('", "')}". Choose from: ${names.join(', ')}`);
+    return 1;
+  }
+  if ((values.all || only.length) && command !== 'update') {
+    log('--only and --all work with update');
+    return 1;
+  }
+  const rerun = values.all ? names : only;
   const exitCode = await frameworks.reduce<Promise<number>>(async (previous, framework) => {
     const code = await previous;
-    const options: RunOptions = { project, framework, agent, exec: runCommand, log, performance };
+    const options: RunOptions = { project, framework, agent, exec: runCommand, log, performance, rerun };
     if (command === 'build') {
       await buildApp(options);
       return code;

@@ -116,6 +116,8 @@ export interface FrameworkDefinition {
   verify: Array<Array<string>>;
   // Starts the dev server and opens the browser.
   dev: Array<string>;
+  // How the starter's own README begins, so it can be replaced.
+  starterReadme: string;
   notes: string;
 }
 
@@ -127,6 +129,8 @@ export interface RunOptions {
   log: (line: string) => void;
   // Adds the performance rules to every step.
   performance?: boolean;
+  // Specs to run again even though nothing changed.
+  rerun?: Array<string>;
 }
 
 export interface DriftReport {

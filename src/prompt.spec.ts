@@ -28,8 +28,14 @@ describe('stepPrompt', () => {
     expect(prompt('secure')).toContain('Never edit src/custom/secure.ts');
   });
 
+  it('asks to bring unchanged code in line on a rerun', () => {
+    const text = stepPrompt({ ...steps[0], reason: 'rerun', before: 'same' }, project, 'react', '');
+    expect(text).toContain('has not changed');
+    expect(text).not.toContain('<previous-spec>');
+  });
+
   it('shows the previous text for a change', () => {
-    const step = { ...steps[0], before: 'old text' };
+    const step = { ...steps[0], reason: 'changed' as const, before: 'old text' };
     expect(stepPrompt(step, project, 'react', '')).toContain('old text');
   });
 });

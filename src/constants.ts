@@ -40,6 +40,7 @@ export const Reason = {
   Changed: 'changed',
   Dependency: 'dependency',
   Cache: 'cache',
+  Rerun: 'rerun',
   Removed: 'removed',
 } as const;
 

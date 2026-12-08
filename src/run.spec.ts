@@ -110,6 +110,26 @@ describe('performance', () => {
   });
 });
 
+describe('app README', () => {
+  const readme = (appDir: string): string => readFileSync(join(appDir, 'README.md'), 'utf8');
+
+  it('replaces the starter README with how to run the app', async () => {
+    const { options, appDir } = setup([true]);
+    writeFileSync(join(appDir, 'README.md'), '# React + TypeScript + Vite\n');
+    writeFileSync(join(options.project.root, 'db.json'), '{}');
+    await buildApp(options);
+    expect(readme(appDir)).toContain('pnpm run dev --open');
+    expect(readme(appDir)).toContain('npx json-server ../../db.json');
+  });
+
+  it('keeps a README someone wrote', async () => {
+    const { options, appDir } = setup([true]);
+    writeFileSync(join(appDir, 'README.md'), '# Mine\n');
+    await buildApp(options);
+    expect(readme(appDir)).toBe('# Mine\n');
+  });
+});
+
 describe('theme', () => {
   const style = '## Colors\n| T | L | D |\n| - | - | - |\n| primary | #000000 | #ffffff |\n';
 

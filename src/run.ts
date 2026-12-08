@@ -7,6 +7,7 @@ import { dependencyNames } from './graph.js';
 import { performanceRules } from './performance.js';
 import { applyStep, planSteps } from './plan.js';
 import { driftPrompt, protectedPath, retryPrompt, reviewPrompt, stepPrompt } from './prompt.js';
+import { appReadme, README_MARKER } from './readme.js';
 import { parseTheme, THEME_PATH, themeCss } from './style.js';
 import type { AppServer, AppState, CommandResult, DriftReport, RunOptions, Step } from './types.js';
 
@@ -121,6 +122,18 @@ const writeTheme = (options: RunOptions): boolean => {
   return true;
 };
 
+// Replaces the starter's README, or one written earlier. A README someone made their own is left alone.
+const writeReadme = (options: RunOptions): void => {
+  const path = join(appDirectory(options), 'README.md');
+  const current = existsSync(path) ? readFileSync(path, 'utf8') : '';
+  const starter = FRAMEWORKS[options.framework].starterReadme;
+  if (current && !current.startsWith(README_MARKER) && !current.startsWith(starter)) {
+    return;
+  }
+  const hasDataFile = existsSync(join(options.project.root, 'db.json'));
+  writeFileSync(path, appReadme(options.project, options.framework, hasDataFile));
+};
+
 const must = async (result: Promise<CommandResult>, what: string): Promise<void> => {
   const { ok, output } = await result;
   if (!ok) {
@@ -183,7 +196,8 @@ const runStep = async (options: RunOptions, step: Step, position: string): Promi
 const runSteps = async (options: RunOptions): Promise<void> => {
   const appDir = appDirectory(options);
   const state = readState(appDir);
-  const steps = planSteps(options.project, state, options.framework);
+  const steps = planSteps(options.project, state, options.framework, options.rerun);
+  writeReadme(options);
   if (writeTheme(options)) {
     options.log(`Wrote ${THEME_PATH} from spec/style.md`);
   }
