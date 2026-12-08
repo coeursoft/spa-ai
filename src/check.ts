@@ -1,6 +1,7 @@
 import { BuiltInStorage, Pattern, SpecType } from './constants.js';
 import { dependencyNames, orderSpecs } from './graph.js';
 import { fieldNames, operations, settings } from './parse.js';
+import { routeErrors } from './routes.js';
 import { parseTheme, styleErrors, tokenReferences } from './style.js';
 import type { Project, Spec } from './types.js';
 
@@ -135,6 +136,7 @@ export const checkProject = (project: Project): Array<string> => {
       ...cacheErrors(spec, specs),
       ...memberErrors(spec, specs),
       ...tokenErrors(spec, project.style),
+      ...routeErrors(spec, specs),
     ].map(error => `${spec.path}: ${error}`),
   );
   return [
