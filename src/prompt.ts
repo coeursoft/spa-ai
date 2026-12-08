@@ -13,7 +13,14 @@ const PATTERN_RULES = `Patterns. collection: list every item of the store or vie
 create, edit and delete actions only for operations the entity has. detail: show one item found by its key. form: one
 component for create and update, with validation from the entity's field details, save errors shown, key fields
 read-only when editing, read-only fields left out when creating, and relations as pickers filled from their stores.
-Without a Show or Fields section, include every field except id.`;
+Without a Show or Fields section, include every field except id. A collection or detail accepts what its page loaded
+as an optional prop (items or item, with its status) and reads its store or view itself only when that is not passed.`;
+
+const LOAD_RULES = `Load section: "name: Source, with x from :y" loads Source on entry and passes it the path param y
+(":y") or the query param y ("?y") as x. Query params are optional: without one, a view gets no value for x and a
+single item is not loaded. A store finds one item by its entity's key, calling get if the entity has it and loading the
+list otherwise. Load again when a param changes, ignore late responses for earlier values, and show loading, not found
+and error states. Pass what you load to components as props; components do not read the route.`;
 
 const RULES: Record<SpecTypeName, string> = {
   app: 'Set up what the whole app shares: layout, routing, styling, and the API client from the Data section. Read secrets from environment variables.',
@@ -26,7 +33,7 @@ that depends on the store as out of date. ${CACHE_RULES}`,
 all of them are ready and failed if one fails. A write through any underlying store marks it out of date; recompute at
 once if it is on screen. ${CACHE_RULES}`,
   component: `Create the component with its Props, State, Events and Behavior. ${PATTERN_RULES}`,
-  page: `Create the page and register its route. ${PATTERN_RULES}`,
+  page: `Create the page and register its route. ${LOAD_RULES} ${PATTERN_RULES}`,
 };
 
 export const protectedPath = (spec: Spec): string | undefined => {

@@ -38,4 +38,9 @@ describe('stepPrompt', () => {
     const step = { ...steps[0], reason: 'changed' as const, before: 'old text' };
     expect(stepPrompt(step, project, 'react', '')).toContain('old text');
   });
+
+  it('explains Load to a page step', () => {
+    const step = { ...steps[0], type: 'page' as const };
+    expect(stepPrompt(step, project, 'react', '')).toContain('ignore late responses');
+  });
 });
