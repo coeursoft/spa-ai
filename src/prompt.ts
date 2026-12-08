@@ -68,7 +68,7 @@ export const stepPrompt = (step: Step, project: Project, framework: FrameworkNam
         ? `Implement the ${step.type} "${step.name}".`
         : step.reason === Reason.Rerun
           ? `The spec of the ${step.type} "${step.name}" has not changed. Bring its existing code in line with the spec and the rules below, such as the style rules. Keep hand edits that they do not contradict.`
-        : `Update the existing code for the ${step.type} "${step.name}" (${step.reason}). Keep hand edits that the specs do not contradict.`;
+          : `Update the existing code for the ${step.type} "${step.name}" (${step.reason}). Keep hand edits that the specs do not contradict.`;
   return [
     `You are working in an existing ${framework} TypeScript app in the current directory. ${task}`,
     'Change only what this task needs. Do not run commands.',
