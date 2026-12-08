@@ -46,10 +46,22 @@ what a custom agent does. The Codex flags have not been run against a real Codex
 | `spec/stores/` | `## State`, `## Actions`, `## Cache` |
 | `spec/views/` | `## Fields`, `## Params`, `## Slice`, `## Cache` |
 | `spec/components/`, `spec/pages/` | `## Behavior`, or header `pattern`: `collection`, `detail`, `form` |
+| `spec/pages/` | Header `route`; optional `## Load` |
 | `spec/frameworks/<name>.md` | Notes for one framework |
 
 `## Cache` takes `duration` (seconds, or `forever`) and `storage` (`none`, `localstorage`, `indexeddb`,
 `preferences`, or a custom storage name).
+
+## Loading a page's data
+
+```markdown
+## Load
+- `task`: tasksStore, with id from :id
+- `open`: OpenTasks, with project from ?project
+```
+
+`:id` comes from the route's path and `?project` from the query string, which is optional. The source is a store or
+view listed in `uses`. A store takes its entity's key; a view takes the names in its `## Params`.
 
 ## Example
 

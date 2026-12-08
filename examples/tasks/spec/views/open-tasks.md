@@ -10,3 +10,6 @@ uses: [tasksStore]
 
 ## Fields
 - `id`, `title`, `done`, `project`, `due`: from Task
+
+## Params
+- `project`: optional project id; when given, only that project's tasks
