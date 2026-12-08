@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { Reason, SpecType, STATE_FILE } from './constants.js';
 import { codeFile, protectedPath, unsupported } from './custom-code.js';
@@ -236,6 +236,10 @@ const scaffold = async (options: RunOptions): Promise<void> => {
   const definition = FRAMEWORKS[options.framework];
   const apps = dirname(appDir);
   mkdirSync(apps, { recursive: true });
+  // A failed attempt can leave an empty folder, which some scaffolds refuse to write into.
+  if (existsSync(appDir) && !readdirSync(appDir).length) {
+    rmdirSync(appDir);
+  }
   options.log(`Creating the ${options.framework} app...`);
   const create = options.exec([...definition.scaffold, options.framework], { cwd: apps });
   await must(withHeartbeat(options.log, create), 'Creating the app');

@@ -196,6 +196,19 @@ describe('driftApp', () => {
 });
 
 describe('dioxus', () => {
+  it('removes an empty folder left by a failed attempt', async () => {
+    const { options } = setup([]);
+    const appDir = join(options.project.root, 'apps', 'dioxus');
+    mkdirSync(appDir, { recursive: true });
+    const existed: Array<boolean> = [];
+    const failing: CommandRunner = async () => {
+      existed.push(existsSync(appDir));
+      return { ok: false, output: 'no' };
+    };
+    await expect(buildApp({ ...options, framework: 'dioxus', exec: failing })).rejects.toThrow('Creating the app');
+    expect(existed).toEqual([false]);
+  });
+
   it('verifies with cargo and writes the theme to assets', async () => {
     const { options } = setup([true]);
     const appDir = join(options.project.root, 'apps', 'dioxus');
