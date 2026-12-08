@@ -6,6 +6,7 @@ const vite = (template: string, notes: string, verify = [['pnpm', 'run', 'build'
     scaffold: ['pnpm', 'create', 'vite@latest', '--template', template, '--no-interactive'],
     install: ['pnpm', 'install', '--ignore-workspace'],
     verify,
+    dev: ['pnpm', 'run', 'dev', '--open'],
     notes,
   };
 };
@@ -31,6 +32,7 @@ export const FRAMEWORKS: Record<FrameworkName, FrameworkDefinition> = {
     ],
     install: ['pnpm', 'install', '--ignore-workspace'],
     verify: [['pnpm', 'run', 'build']],
+    dev: ['pnpm', 'run', 'start', '--open'],
     notes: 'Use standalone components and signals. Use the Angular router.',
   },
 };

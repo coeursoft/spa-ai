@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { SpecType, STATE_FILE } from './constants.js';
 import { parseSpec } from './parse.js';
-import { buildApp, driftApp, updateApp } from './run.js';
+import { buildApp, driftApp, openApp, updateApp } from './run.js';
 import type { CommandRunner, RunOptions } from './types.js';
 
 const task = parseSpec(SpecType.Entity, 't.md', '---\nname: Task\n---\n## Fields\n- `id`: string');
@@ -42,6 +42,29 @@ describe('buildApp', () => {
     expect(readFileSync(join(appDir, STATE_FILE), 'utf8')).toContain('"Task"');
   });
 
+  it('says what is being built and which files changed', async () => {
+    const lines: Array<string> = [];
+    const { options, appDir } = setup([true], { log: line => lines.push(line) });
+    await buildApp({
+      ...options,
+      agent: async () => {
+        writeFileSync(join(appDir, 'task.ts'), 'x');
+        return { ok: true, output: '' };
+      },
+    });
+    expect(lines).toEqual([
+      '1 step to run for react',
+      '  1. Writing entity Task',
+      '[1/1] Writing entity Task',
+      '  from t.md',
+      '  agent is working...',
+      '  changed: task.ts',
+      '  verifying...',
+      '  done in 0s',
+      'Finished react in 0s',
+    ]);
+  });
+
   it('retries once with the errors', async () => {
     const { options, prompts } = setup([false, true]);
     await buildApp(options);
@@ -53,6 +76,17 @@ describe('buildApp', () => {
     const { options, appDir } = setup([false, false]);
     await expect(buildApp(options)).rejects.toThrow('Task failed verification');
     expect(existsSync(join(appDir, STATE_FILE))).toBe(false);
+  });
+});
+
+describe('openApp', () => {
+  it('starts the dev server in the app folder', async () => {
+    const { options, appDir } = setup([]);
+    const served: Array<string> = [];
+    await openApp(options, async (command, cwd) => {
+      served.push(command.join(' '), cwd);
+    });
+    expect(served).toEqual(['pnpm run dev --open', appDir]);
   });
 });
 

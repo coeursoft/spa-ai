@@ -67,13 +67,20 @@ export interface CommandResult {
 export interface CommandOptions {
   cwd: string;
   input?: string;
+  // Called with each line as the command prints it.
+  onLine?: (line: string) => void;
 }
 
 export type CommandRunner = (command: Array<string>, options: CommandOptions) => Promise<CommandResult>;
 
+// Runs until the user stops it.
+export type AppServer = (command: Array<string>, cwd: string) => Promise<void>;
+
 export interface AgentOptions {
   cwd: string;
   readOnly: boolean;
+  // Called with what the agent is doing.
+  onActivity?: (line: string) => void;
 }
 
 export type Agent = (prompt: string, options: AgentOptions) => Promise<CommandResult>;
@@ -88,6 +95,8 @@ export interface FrameworkDefinition {
   scaffold: Array<string>;
   install: Array<string>;
   verify: Array<Array<string>>;
+  // Starts the dev server and opens the browser.
+  dev: Array<string>;
   notes: string;
 }
 

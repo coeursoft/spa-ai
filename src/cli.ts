@@ -5,12 +5,13 @@ import { parseArgs } from 'node:util';
 import { createAgent } from './agents.js';
 import { checkProject } from './check.js';
 import { AgentName, Framework } from './constants.js';
-import { runCommand } from './exec.js';
+import { runCommand, serveCommand } from './exec.js';
 import { loadProject } from './load.js';
-import { buildApp, driftApp, updateApp } from './run.js';
+import { buildApp, driftApp, openApp, updateApp } from './run.js';
 import type { AgentId, Config, FrameworkName, RunOptions } from './types.js';
 
-const USAGE = 'Usage: spa <check|build|update|drift> [framework] [--dir path] [--agent name] [--allow-dirty]';
+const USAGE =
+  'Usage: spa <check|build|update|drift> [framework] [--dir path] [--agent name] [--allow-dirty] [--no-open]';
 
 const toAgent = (value: unknown): AgentId => {
   const agent = Object.values(AgentName).find(name => name === value);
@@ -50,7 +51,12 @@ export const main = async (argv: Array<string>, log: (line: string) => void): Pr
   const { values, positionals } = parseArgs({
     args: argv,
     allowPositionals: true,
-    options: { dir: { type: 'string' }, agent: { type: 'string' }, 'allow-dirty': { type: 'boolean' } },
+    options: {
+      dir: { type: 'string' },
+      agent: { type: 'string' },
+      'allow-dirty': { type: 'boolean' },
+      'no-open': { type: 'boolean' },
+    },
   });
   const [command, target] = positionals;
   if (!['check', 'build', 'update', 'drift'].includes(command)) {
@@ -72,7 +78,7 @@ export const main = async (argv: Array<string>, log: (line: string) => void): Pr
   const agent = createAgent(values.agent ? toAgent(values.agent) : config.agent, config, runCommand);
   // Without a framework, the command runs for every one in the config, one after another.
   const frameworks = target ? [toFramework(target)] : config.frameworks;
-  return frameworks.reduce<Promise<number>>(async (previous, framework) => {
+  const exitCode = await frameworks.reduce<Promise<number>>(async (previous, framework) => {
     const code = await previous;
     const options: RunOptions = { project, framework, agent, exec: runCommand, log };
     if (command === 'build') {
@@ -91,6 +97,11 @@ export const main = async (argv: Array<string>, log: (line: string) => void): Pr
     }
     return code;
   }, Promise.resolve(0));
+  // A dev server runs until stopped, so only the first framework opens, after every build.
+  if (command === 'build' && !values['no-open']) {
+    await openApp({ project, framework: frameworks[0], agent, exec: runCommand, log }, serveCommand);
+  }
+  return exitCode;
 };
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {

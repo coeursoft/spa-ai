@@ -11,6 +11,8 @@ pnpm spa update react --dir examples/tasks
 pnpm spa drift  react --dir examples/tasks
 ```
 
+`build` then starts the first built app and opens it in the browser; Ctrl+C stops it, and `--no-open` skips it.
+
 Without a framework, every framework in `spa.config.json` runs. `--agent claude|codex|custom` overrides the config.
 For `custom`, set `"customCommand": ["program", "arg"]`; the prompt arrives on standard input. The tool cannot limit
 what a custom agent does. The Codex flags have not been run against a real Codex install.
