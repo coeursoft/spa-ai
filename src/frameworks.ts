@@ -1,6 +1,14 @@
 import { Framework } from './constants.js';
 import type { FrameworkDefinition, FrameworkName } from './types.js';
 
+const TYPESCRIPT = {
+  language: 'TypeScript',
+  manifest: 'package.json',
+  themePath: 'src/theme.css',
+  codeExtension: '.ts',
+  unavailableStorage: [],
+};
+
 const vite = (
   template: string,
   starterReadme: string,
@@ -8,6 +16,7 @@ const vite = (
   verify = [['pnpm', 'run', 'build']],
 ): FrameworkDefinition => {
   return {
+    ...TYPESCRIPT,
     scaffold: ['pnpm', 'create', 'vite@latest', '--template', template, '--no-interactive'],
     install: ['pnpm', 'install', '--ignore-workspace'],
     verify,
@@ -29,6 +38,7 @@ export const FRAMEWORKS: Record<FrameworkName, FrameworkDefinition> = {
     ['pnpm', 'run', 'build'],
   ]),
   [Framework.Angular]: {
+    ...TYPESCRIPT,
     scaffold: [
       'pnpm',
       'dlx',

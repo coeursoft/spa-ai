@@ -24,6 +24,10 @@ describe('stepPrompt', () => {
     expect(text).toMatch(/Cache version: [0-9a-f]{12}/);
   });
 
+  it('names the language of the app', () => {
+    expect(prompt('tasksStore')).toContain('existing react TypeScript app');
+  });
+
   it('protects hand-written storage code', () => {
     expect(prompt('secure')).toContain('Never edit src/custom/secure.ts');
   });

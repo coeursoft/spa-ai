@@ -1,7 +1,8 @@
 import { basename } from 'node:path';
 import { Reason, SpecType } from './constants.js';
+import { FRAMEWORKS } from './frameworks.js';
 import { dependencyNames } from './graph.js';
-import { parseTheme, THEME_PATH } from './style.js';
+import { parseTheme } from './style.js';
 import type { FrameworkName, Project, Spec, SpecTypeName, Step } from './types.js';
 
 const CACHE_RULES = `Cache section: "duration" is in seconds. 0 or absent means refetch every time, a positive number means reuse
@@ -40,12 +41,12 @@ export const protectedPath = (spec: Spec): string | undefined => {
   return spec.meta.code ? `src/custom/${basename(spec.meta.code)}` : undefined;
 };
 
-const styleRules = (project: Project, type: SpecTypeName): string => {
+const styleRules = (project: Project, type: SpecTypeName, themePath: string): string => {
   if (project.style === undefined) {
     return '';
   }
   const { colors, toggle } = parseTheme(project.style);
-  const rules = `Style: ${THEME_PATH} is generated; never edit it. Use its variables and no literal colors:
+  const rules = `Style: ${themePath} is generated; never edit it. Use its variables and no literal colors:
 ${colors.map(color => `var(--color-${color.name})`).join(', ')}, var(--font-family), var(--font-size),
 var(--space-unit) and var(--radius). In a spec, "$name" means var(--color-name).`;
   if (type !== SpecType.App) {
@@ -55,7 +56,7 @@ var(--space-unit) and var(--radius). In a spec, "$name" means var(--color-name).
     toggle === 'yes'
       ? ' Add a light and dark switch to the header that sets data-theme="light" or "dark" on <html> and is remembered in localStorage.'
       : '';
-  return `${rules} Import ${THEME_PATH} once for the whole app and set the page background, text color and font from it.${control}`;
+  return `${rules} Import ${themePath} once for the whole app and set the page background, text color and font from it.${control}`;
 };
 
 const block = (title: string, body: string): string => {
@@ -77,13 +78,13 @@ export const stepPrompt = (step: Step, project: Project, framework: FrameworkNam
           ? `The spec of the ${step.type} "${step.name}" has not changed. Bring its existing code in line with the spec and the rules below, such as the style rules. Keep hand edits that they do not contradict.`
           : `Update the existing code for the ${step.type} "${step.name}" (${step.reason}). Keep hand edits that the specs do not contradict.`;
   return [
-    `You are working in an existing ${framework} TypeScript app in the current directory. ${task}`,
+    `You are working in an existing ${framework} ${FRAMEWORKS[framework].language} app in the current directory. ${task}`,
     'Change only what this task needs. Do not run commands.',
     ...custom.map(path => `Never edit ${path}: its author maintains it.`),
     frameworkNotes,
     project.notes[framework] ?? '',
     RULES[step.type],
-    styleRules(project, step.type),
+    styleRules(project, step.type, FRAMEWORKS[framework].themePath),
     app && app.name !== step.name ? block('app', app.raw) : '',
     step.before === undefined || step.reason === Reason.Rerun ? '' : block('previous-spec', step.before),
     step.record ? block('spec', step.record.raw) : '',

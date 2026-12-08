@@ -133,6 +133,15 @@ export interface FrameworkDefinition {
   // How the starter's own README begins, so it can be replaced.
   starterReadme: string;
   notes: string;
+  language: string;
+  // The file whose presence means the app was created.
+  manifest: string;
+  themePath: string;
+  // Extension of hand-written files this framework can use.
+  codeExtension: string;
+  unavailableStorage: Array<string>;
+  // Tools the user installs first, for the app's README.
+  requires?: string;
 }
 
 export interface RunOptions {

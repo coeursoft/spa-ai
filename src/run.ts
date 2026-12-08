@@ -8,10 +8,10 @@ import { performanceRules } from './performance.js';
 import { applyStep, planSteps } from './plan.js';
 import { driftPrompt, protectedPath, retryPrompt, reviewPrompt, stepPrompt } from './prompt.js';
 import { appReadme, README_MARKER } from './readme.js';
-import { parseTheme, THEME_PATH, themeCss } from './style.js';
+import { parseTheme, themeCss } from './style.js';
 import type { AppServer, AppState, CommandResult, DriftReport, RunOptions, Step } from './types.js';
 
-const IGNORED = ['node_modules', 'dist', '.angular', '.svelte-kit'];
+const IGNORED = ['node_modules', 'dist', '.angular', '.svelte-kit', 'target'];
 const HEARTBEAT_MS = 30_000;
 
 const appDirectory = ({ project, framework }: RunOptions): string => {
@@ -112,7 +112,7 @@ const writeTheme = (options: RunOptions): boolean => {
   if (style === undefined) {
     return false;
   }
-  const path = join(appDirectory(options), THEME_PATH);
+  const path = join(appDirectory(options), FRAMEWORKS[options.framework].themePath);
   const css = themeCss(parseTheme(style));
   if (existsSync(path) && readFileSync(path, 'utf8') === css) {
     return false;
@@ -199,7 +199,7 @@ const runSteps = async (options: RunOptions): Promise<void> => {
   const steps = planSteps(options.project, state, options.framework, options.rerun);
   writeReadme(options);
   if (writeTheme(options)) {
-    options.log(`Wrote ${THEME_PATH} from spec/style.md`);
+    options.log(`Wrote ${FRAMEWORKS[options.framework].themePath} from spec/style.md`);
   }
   if (!steps.length) {
     options.log('Nothing for the agent to do');
@@ -221,7 +221,7 @@ const runSteps = async (options: RunOptions): Promise<void> => {
 
 const scaffold = async (options: RunOptions): Promise<void> => {
   const appDir = appDirectory(options);
-  if (existsSync(join(appDir, 'package.json'))) {
+  if (existsSync(join(appDir, FRAMEWORKS[options.framework].manifest))) {
     return;
   }
   const definition = FRAMEWORKS[options.framework];
