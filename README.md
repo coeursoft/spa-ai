@@ -1,7 +1,7 @@
 # spa-from-readmes
 
 Builds and updates Angular, React, Solid and Svelte apps from READMEs, using a coding agent.
-Coming soon: dioxus support.
+Coming soon: dioxus and capacitor support.
 
 ## Commands
 
