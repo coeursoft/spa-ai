@@ -10,6 +10,7 @@ Covers the tool with a real agent. Run from the repository root, with `json-serv
 | S3 | Drift reports a difference without editing | never |
 | S4 | Performance review reports without editing, and fixes on request | never |
 | S5 | The style guide drives light and dark mode | never |
+| S6 | Route params load a page's data | never |
 
 ## S1: Build creates a working task app
 
@@ -45,3 +46,10 @@ Covers the tool with a real agent. Run from the repository root, with `json-serv
 2. Use the header switch, then reload. Expected: the chosen mode stays.
 3. Change `primary` in `spec/style.md` and run `pnpm spa update react --dir examples/tasks`.
    Expected: no agent runs, and the new color shows.
+
+## S6: Route params load a page's data
+
+1. In the app built in S1, open `/tasks/<id of a task>` directly and reload. Expected: that task shows.
+2. Open `/tasks/nope`. Expected: "Task not found".
+3. Open `/?project=<id of a project>`. Expected: only that project's open tasks. Remove the query. Expected: all.
+4. Go from one task to another with the browser's back and forward. Expected: the shown task follows the address.

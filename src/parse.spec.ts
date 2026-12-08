@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SpecType } from './constants.js';
-import { fieldNames, operations, parseSpec, settings } from './parse.js';
+import { fieldNames, listItems, operations, parseLoad, parseSpec, settings } from './parse.js';
 
 const entity = `---
 type: entity
@@ -35,6 +35,32 @@ describe('parseSpec', () => {
 
   it('names app.md without a header', () => {
     expect(parseSpec(SpecType.App, 'spec/app.md', '## Purpose\nTasks').name).toBe('app');
+  });
+});
+
+describe('parseLoad', () => {
+  it('reads a source without params', () => {
+    expect(parseLoad('- `tasks`: tasksStore')).toEqual({ name: 'tasks', source: 'tasksStore', params: [] });
+  });
+
+  it('reads path and query params', () => {
+    expect(parseLoad('- `summary`: Summary, with id from :projectId, since from ?from')).toEqual({
+      name: 'summary',
+      source: 'Summary',
+      params: [
+        { name: 'id', param: 'projectId', query: false },
+        { name: 'since', param: 'from', query: true },
+      ],
+    });
+  });
+
+  it('rejects a line it cannot read', () => {
+    expect(parseLoad('- `task`: tasksStore, with id from id')).toBeUndefined();
+    expect(parseLoad('- load the task')).toBeUndefined();
+  });
+
+  it('lists the items of a section', () => {
+    expect(listItems('text\n- a\n- b')).toEqual(['- a', '- b']);
   });
 });
 

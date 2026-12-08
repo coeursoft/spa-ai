@@ -1,6 +1,6 @@
 import { parse as parseYaml } from 'yaml';
 import { SpecType } from './constants.js';
-import type { Operation, Spec, SpecTypeName } from './types.js';
+import type { Load, LoadParam, Operation, Spec, SpecTypeName } from './types.js';
 
 const HEADER = /^---\n([\s\S]*?)\n---\n?/;
 
@@ -55,17 +55,17 @@ export const parseSpec = (type: SpecTypeName, path: string, source: string, code
   };
 };
 
-const items = (section = ''): Array<string> => {
+export const listItems = (section = ''): Array<string> => {
   return section.split('\n').filter(line => line.startsWith('- '));
 };
 
 // Names are the backticked words before the first colon of each item.
 export const fieldNames = (section?: string): Array<string> => {
-  return items(section).flatMap(line => [...line.split(':')[0].matchAll(/`(\w+)`/g)].map(match => match[1]));
+  return listItems(section).flatMap(line => [...line.split(':')[0].matchAll(/`(\w+)`/g)].map(match => match[1]));
 };
 
 export const operations = (section?: string): Array<Operation> => {
-  return items(section).flatMap(line => {
+  return listItems(section).flatMap(line => {
     const match = line.match(/^- `(\w+)\(([^)]*)\)`/);
     if (!match) {
       return [];
@@ -80,9 +80,27 @@ export const operations = (section?: string): Array<Operation> => {
 
 export const settings = (section?: string): Record<string, string> => {
   return Object.fromEntries(
-    items(section).flatMap(line => {
+    listItems(section).flatMap(line => {
       const match = line.match(/^- (\w+):\s*(.+)$/);
       return match ? [[match[1], match[2].trim()]] : [];
     }),
   );
+};
+
+const LOAD_LINE = /^- `(\w+)`:\s*(\w+)(?:,\s*with\s+(.+))?$/;
+const LOAD_PARAM = /^(\w+) from ([:?])(\w+)$/;
+
+const parseLoadParam = (value: string): LoadParam | undefined => {
+  const match = value.trim().match(LOAD_PARAM);
+  return match ? { name: match[1], param: match[3], query: match[2] === '?' } : undefined;
+};
+
+export const parseLoad = (line: string): Load | undefined => {
+  const match = line.trim().match(LOAD_LINE);
+  if (!match) {
+    return undefined;
+  }
+  const parts = match[3] ? match[3].split(',') : [];
+  const params = parts.flatMap(part => parseLoadParam(part) ?? []);
+  return params.length === parts.length ? { name: match[1], source: match[2], params } : undefined;
 };
