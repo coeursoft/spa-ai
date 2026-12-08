@@ -1,6 +1,6 @@
 # spa-from-readmes
 
-Builds and updates Angular, React, Solid and Svelte apps from READMEs, using a coding agent.
+Builds and updates Angular, React, Solid, Svelte and Dioxus apps from READMEs, using a coding agent.
 
 ## Commands
 
@@ -62,6 +62,13 @@ what a custom agent does. The Codex flags have not been run against a real Codex
 
 `:id` comes from the route's path and `?project` from the query string, which is optional. The source is a store or
 view listed in `uses`. A store takes its entity's key; a view takes the names in its `## Params`.
+
+## Dioxus
+
+Dioxus builds a Rust web app. Install Rust, then `rustup target add wasm32-unknown-unknown` and
+`cargo install dioxus-cli --version 0.7.11 --locked`. Steps are checked with `cargo check`, and the first build takes
+longer than the other targets. A storage `code` header can list one file per language. `preferences` storage is not
+available.
 
 ## Example
 
