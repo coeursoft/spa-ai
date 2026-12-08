@@ -6,7 +6,13 @@ import { main, parseConfig } from './cli.js';
 
 describe('parseConfig', () => {
   it('defaults to Claude and React', () => {
-    expect(parseConfig({})).toEqual({ agent: 'claude', frameworks: ['react'], customCommand: undefined });
+    expect(parseConfig({})).toEqual({
+      agent: 'claude',
+      frameworks: ['react'],
+      customCommand: undefined,
+      performance: false,
+    });
+    expect(parseConfig({ performance: true }).performance).toBe(true);
   });
 
   it('rejects unknown names', () => {

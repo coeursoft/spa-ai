@@ -49,6 +49,11 @@ describe('checkProject', () => {
     expect(check(task, store)).toEqual(['store.md: Task has no field or operation "list"']);
   });
 
+  it('reports a color token the style guide does not have', () => {
+    const view = make(SpecType.View, 'name: v', '## Fields\nShown in `$danger`.');
+    expect(check(view)).toContain('view.md: unknown color token "$danger"');
+  });
+
   it('requires a store for a form', () => {
     const form = make(SpecType.Component, 'name: F\npattern: form', '');
     expect(check(form)).toEqual(['component.md: a form needs a "store"']);

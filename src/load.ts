@@ -37,5 +37,5 @@ export const loadProject = (root: string): Project => {
       return note ? [[framework, note]] : [];
     }),
   );
-  return { root, specs: [...app, ...others], notes };
+  return { root, specs: [...app, ...others], notes, style: readOptional(join(specRoot, 'style.md')) };
 };

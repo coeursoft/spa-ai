@@ -32,8 +32,26 @@ export interface Operation {
   params: Array<string>;
 }
 
+export interface ColorToken {
+  name: string;
+  light: string;
+  dark: string;
+}
+
+export interface Theme {
+  mode: string;
+  toggle: string;
+  colors: Array<ColorToken>;
+  font: string;
+  fontSize: string;
+  unit: string;
+  radius: string;
+}
+
 export interface Project {
   root: string;
+  // Contents of spec/style.md.
+  style?: string;
   specs: Array<Spec>;
   notes: Partial<Record<FrameworkName, string>>;
 }
@@ -89,6 +107,7 @@ export interface Config {
   agent: AgentId;
   frameworks: Array<FrameworkName>;
   customCommand?: Array<string>;
+  performance: boolean;
 }
 
 export interface FrameworkDefinition {
@@ -106,6 +125,8 @@ export interface RunOptions {
   agent: Agent;
   exec: CommandRunner;
   log: (line: string) => void;
+  // Adds the performance rules to every step.
+  performance?: boolean;
 }
 
 export interface DriftReport {

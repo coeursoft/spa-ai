@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { SpecType, STATE_FILE } from './constants.js';
 import { parseSpec } from './parse.js';
-import { buildApp, driftApp, openApp, updateApp } from './run.js';
+import { buildApp, driftApp, fixApp, openApp, reviewApp, updateApp } from './run.js';
 import type { CommandRunner, RunOptions } from './types.js';
 
 const task = parseSpec(SpecType.Entity, 't.md', '---\nname: Task\n---\n## Fields\n- `id`: string');
@@ -76,6 +76,63 @@ describe('buildApp', () => {
     const { options, appDir } = setup([false, false]);
     await expect(buildApp(options)).rejects.toThrow('Task failed verification');
     expect(existsSync(join(appDir, STATE_FILE))).toBe(false);
+  });
+});
+
+describe('performance', () => {
+  it('adds the rules to a step only when turned on', async () => {
+    const off = setup([true]);
+    await buildApp(off.options);
+    expect(off.prompts[0]).not.toContain('Performance rules');
+    const on = setup([true], { performance: true });
+    await buildApp(on.options);
+    expect(on.prompts[0]).toContain('Performance rules');
+    expect(on.prompts[0]).toContain('React:');
+  });
+
+  it('reviews a built app without editing', async () => {
+    const { options, appDir, prompts } = setup([]);
+    writeFileSync(join(appDir, STATE_FILE), '{"specs":{}}');
+    expect(await reviewApp(options)).toEqual({ report: 'No drift', filesChanged: false });
+    expect(prompts[0]).toContain('Do not edit any file');
+  });
+
+  it('fixes, verifies and retries', async () => {
+    const { options, appDir, prompts } = setup([false, true]);
+    writeFileSync(join(appDir, STATE_FILE), '{"specs":{}}');
+    await fixApp(options, true);
+    expect(prompts).toHaveLength(2);
+    expect(prompts[0]).toContain('Fix the performance problems');
+  });
+
+  it('needs a built app', async () => {
+    await expect(reviewApp(setup([]).options)).rejects.toThrow('Run "build react" first');
+  });
+});
+
+describe('theme', () => {
+  const style = '## Colors\n| T | L | D |\n| - | - | - |\n| primary | #000000 | #ffffff |\n';
+
+  it('writes the theme and restores it after the agent', async () => {
+    const { options, appDir } = setup([true]);
+    const themed = { ...options, project: { ...options.project, style } };
+    await buildApp({
+      ...themed,
+      agent: async () => {
+        writeFileSync(join(appDir, 'src/theme.css'), 'edited');
+        return { ok: true, output: '' };
+      },
+    });
+    expect(readFileSync(join(appDir, 'src/theme.css'), 'utf8')).toContain('--color-primary: #000000;');
+  });
+
+  it('rewrites a changed color without running the agent', async () => {
+    const { options, appDir, prompts } = setup([true]);
+    await buildApp({ ...options, project: { ...options.project, style } });
+    const changed = style.replace('#000000', '#111111');
+    await updateApp({ ...options, project: { ...options.project, style: changed } }, true);
+    expect(prompts).toHaveLength(1);
+    expect(readFileSync(join(appDir, 'src/theme.css'), 'utf8')).toContain('#111111');
   });
 });
 

@@ -4,8 +4,10 @@ import { dirname, join } from 'node:path';
 import { Reason, SpecType, STATE_FILE } from './constants.js';
 import { FRAMEWORKS } from './frameworks.js';
 import { dependencyNames } from './graph.js';
+import { performanceRules } from './performance.js';
 import { applyStep, planSteps } from './plan.js';
-import { driftPrompt, protectedPath, retryPrompt, stepPrompt } from './prompt.js';
+import { driftPrompt, protectedPath, retryPrompt, reviewPrompt, stepPrompt } from './prompt.js';
+import { parseTheme, THEME_PATH, themeCss } from './style.js';
 import type { AppServer, AppState, CommandResult, DriftReport, RunOptions, Step } from './types.js';
 
 const IGNORED = ['node_modules', 'dist', '.angular', '.svelte-kit'];
@@ -103,6 +105,22 @@ const copyCustomCode = (options: RunOptions): void => {
   });
 };
 
+// Returns whether the theme file changed.
+const writeTheme = (options: RunOptions): boolean => {
+  const { style } = options.project;
+  if (style === undefined) {
+    return false;
+  }
+  const path = join(appDirectory(options), THEME_PATH);
+  const css = themeCss(parseTheme(style));
+  if (existsSync(path) && readFileSync(path, 'utf8') === css) {
+    return false;
+  }
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, css);
+  return true;
+};
+
 const must = async (result: Promise<CommandResult>, what: string): Promise<void> => {
   const { ok, output } = await result;
   if (!ok) {
@@ -131,26 +149,34 @@ const attempt = async (options: RunOptions, prompt: string): Promise<CommandResu
   await must(withHeartbeat(options.log, task), 'The agent');
   // Restores protected files in case the agent edited them.
   copyCustomCode(options);
+  writeTheme(options);
   const changed = changedFiles(before, fileHashes(appDir));
   options.log(changed.length ? `  changed: ${changed.join(', ')}` : '  no files changed');
   options.log('  verifying...');
   return withHeartbeat(options.log, verify(options));
 };
 
+// Retries once with the errors when verification fails.
+const attemptTwice = async (options: RunOptions, prompt: string, what: string): Promise<void> => {
+  const first = await attempt(options, prompt);
+  if (first.ok) {
+    return;
+  }
+  options.log('  verification failed, retrying with the errors');
+  const second = await attempt(options, retryPrompt(prompt, first.output));
+  if (!second.ok) {
+    throw new Error(`${what} failed verification:\n${second.output}`);
+  }
+};
+
 const runStep = async (options: RunOptions, step: Step, position: string): Promise<void> => {
-  const notes = FRAMEWORKS[options.framework].notes;
+  const rules = options.performance ? performanceRules(options.framework) : '';
+  const notes = [FRAMEWORKS[options.framework].notes, rules].filter(Boolean).join('\n\n');
   const prompt = stepPrompt(step, options.project, options.framework, notes);
   const started = Date.now();
   options.log(`[${position}] ${verbFor(step)} ${describeItem(options, step)}`);
   options.log(describeSource(options, step));
-  const first = await attempt(options, prompt);
-  if (!first.ok) {
-    options.log('  verification failed, retrying with the errors');
-    const second = await attempt(options, retryPrompt(prompt, first.output));
-    if (!second.ok) {
-      throw new Error(`${step.name} failed verification:\n${second.output}`);
-    }
-  }
+  await attemptTwice(options, prompt, step.name);
   options.log(`  done in ${duration(started)}`);
 };
 
@@ -158,8 +184,11 @@ const runSteps = async (options: RunOptions): Promise<void> => {
   const appDir = appDirectory(options);
   const state = readState(appDir);
   const steps = planSteps(options.project, state, options.framework);
+  if (writeTheme(options)) {
+    options.log(`Wrote ${THEME_PATH} from spec/style.md`);
+  }
   if (!steps.length) {
-    options.log('Nothing to do');
+    options.log('Nothing for the agent to do');
     return;
   }
   const started = Date.now();
@@ -201,32 +230,60 @@ export const openApp = async (options: RunOptions, serve: AppServer): Promise<vo
   await serve(FRAMEWORKS[options.framework].dev, appDirectory(options));
 };
 
-export const updateApp = async (options: RunOptions, allowDirty: boolean): Promise<void> => {
-  const appDir = appDirectory(options);
-  if (!existsSync(join(appDir, STATE_FILE))) {
+const requireBuilt = (options: RunOptions): void => {
+  if (!existsSync(join(appDirectory(options), STATE_FILE))) {
     throw new Error(`Run "build ${options.framework}" first`);
   }
-  if (!allowDirty) {
-    const status = await options.exec(['git', 'status', '--porcelain', '--', '.'], { cwd: appDir });
-    if (!status.ok || status.output.trim()) {
-      throw new Error(`${appDir} has uncommitted files or is not in git. Commit them or pass --allow-dirty.`);
-    }
+};
+
+// Keeps the agent's changes reviewable as a diff.
+const requireClean = async (options: RunOptions, allowDirty: boolean): Promise<void> => {
+  if (allowDirty) {
+    return;
   }
+  const appDir = appDirectory(options);
+  const status = await options.exec(['git', 'status', '--porcelain', '--', '.'], { cwd: appDir });
+  if (!status.ok || status.output.trim()) {
+    throw new Error(`${appDir} has uncommitted files or is not in git. Commit them or pass --allow-dirty.`);
+  }
+};
+
+export const updateApp = async (options: RunOptions, allowDirty: boolean): Promise<void> => {
+  requireBuilt(options);
+  await requireClean(options, allowDirty);
   await runSteps(options);
 };
 
-export const driftApp = async (options: RunOptions): Promise<DriftReport> => {
+// Runs an agent that is told not to edit, and notes whether it did.
+const inspect = async (options: RunOptions, prompt: string): Promise<DriftReport> => {
   const appDir = appDirectory(options);
   const before = fileHashes(appDir);
-  options.log(`Comparing apps/${options.framework} with the specs...`);
-  const task = options.agent(driftPrompt(options.project), {
-    cwd: appDir,
-    readOnly: true,
-    onActivity: line => options.log(`  ${line}`),
-  });
+  const task = options.agent(prompt, { cwd: appDir, readOnly: true, onActivity: line => options.log(`  ${line}`) });
   const result = await withHeartbeat(options.log, task);
   if (!result.ok) {
     throw new Error(`The agent failed:\n${result.output}`);
   }
   return { report: result.output, filesChanged: changedFiles(before, fileHashes(appDir)).length > 0 };
+};
+
+export const driftApp = async (options: RunOptions): Promise<DriftReport> => {
+  options.log(`Comparing apps/${options.framework} with the specs...`);
+  return inspect(options, driftPrompt(options.project));
+};
+
+const performancePrompt = (options: RunOptions, fix: boolean): string => {
+  return reviewPrompt(options.project, options.framework, performanceRules(options.framework), fix);
+};
+
+export const reviewApp = async (options: RunOptions): Promise<DriftReport> => {
+  requireBuilt(options);
+  options.log(`Reviewing apps/${options.framework} for performance problems...`);
+  return inspect(options, performancePrompt(options, false));
+};
+
+export const fixApp = async (options: RunOptions, allowDirty: boolean): Promise<void> => {
+  requireBuilt(options);
+  await requireClean(options, allowDirty);
+  options.log(`Fixing performance problems in apps/${options.framework}...`);
+  await attemptTwice(options, performancePrompt(options, true), 'The performance fix');
 };

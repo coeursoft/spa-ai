@@ -1,6 +1,7 @@
 import { BuiltInStorage, Pattern, SpecType } from './constants.js';
 import { dependencyNames, orderSpecs } from './graph.js';
 import { fieldNames, operations, settings } from './parse.js';
+import { parseTheme, styleErrors, tokenReferences } from './style.js';
 import type { Project, Spec } from './types.js';
 
 const requiredSections = (spec: Spec): Array<string> => {
@@ -102,6 +103,13 @@ const memberErrors = (spec: Spec, specs: Array<Spec>): Array<string> => {
     });
 };
 
+const tokenErrors = (spec: Spec, style?: string): Array<string> => {
+  const known = style ? parseTheme(style).colors.map(color => color.name) : [];
+  return [...new Set(tokenReferences(spec.raw))]
+    .filter(token => !known.includes(token))
+    .map(token => `unknown color token "$${token}"`);
+};
+
 const cycleErrors = (specs: Array<Spec>): Array<string> => {
   try {
     orderSpecs(specs);
@@ -126,11 +134,13 @@ export const checkProject = (project: Project): Array<string> => {
       ...referenceErrors(spec, specs),
       ...cacheErrors(spec, specs),
       ...memberErrors(spec, specs),
+      ...tokenErrors(spec, project.style),
     ].map(error => `${spec.path}: ${error}`),
   );
   return [
     ...(specs.some(spec => spec.type === SpecType.App) ? [] : ['spec/app.md is missing']),
     ...duplicates.map(name => `duplicate name "${name}"`),
+    ...(project.style === undefined ? [] : styleErrors(project.style)),
     ...perSpec,
     ...cycleErrors(specs),
   ];

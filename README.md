@@ -9,9 +9,22 @@ pnpm spa check  --dir examples/tasks
 pnpm spa build  react --dir examples/tasks
 pnpm spa update react --dir examples/tasks
 pnpm spa drift  react --dir examples/tasks
+pnpm spa review react --dir examples/tasks
 ```
 
 `build` then starts the first built app and opens it in the browser; Ctrl+C stops it, and `--no-open` skips it.
+
+## Style
+
+Specs refer to a color token as `$danger`. The tool writes `src/theme.css` with `--color-*`, `--font-*`,
+`--space-unit` and `--radius` variables, so changing a value needs `update` but no agent run. After renaming a token,
+check the app for the old variable: code can use a token no spec mentions.
+
+## Performance
+
+`--performance`, or `"performance": true` in the config, adds rules about leaks, rendering and CPU use to every step
+that runs. It does not rework code already built. `review` reports problems in a built app without editing, and
+`review --fix` fixes them, then verifies. Both rely on the agent reading the code; nothing is measured.
 
 Without a framework, every framework in `spa.config.json` runs. `--agent claude|codex|custom` overrides the config.
 For `custom`, set `"customCommand": ["program", "arg"]`; the prompt arrives on standard input. The tool cannot limit
@@ -22,6 +35,7 @@ what a custom agent does. The Codex flags have not been run against a real Codex
 | Path | Holds |
 | --- | --- |
 | `spec/app.md` | Purpose, layout, styling, shared data settings |
+| `spec/style.md` | Optional: `## Mode`, `## Colors` (token, light, dark), `## Typography`, `## Spacing` |
 | `spec/entities/` | `## Fields`, `## Operations`; header `key` (default `id`) |
 | `spec/storage/` | Custom storage; header `code` for hand-written files |
 | `spec/stores/` | `## State`, `## Actions`, `## Cache` |

@@ -3,7 +3,12 @@ import { createAgent } from './agents.js';
 import { AgentName } from './constants.js';
 import type { Config, CommandRunner } from './types.js';
 
-const config: Config = { agent: AgentName.Claude, frameworks: [], customCommand: ['my-agent', '--yes'] };
+const config: Config = {
+  agent: AgentName.Claude,
+  frameworks: [],
+  customCommand: ['my-agent', '--yes'],
+  performance: false,
+};
 const echo: CommandRunner = async (command, options) => {
   return { ok: true, output: `${command.join(' ')} | ${options.input}` };
 };

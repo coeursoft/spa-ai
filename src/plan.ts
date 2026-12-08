@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { Reason, SpecType } from './constants.js';
 import { dependencyNames, orderSpecs } from './graph.js';
+import { parseTheme } from './style.js';
 import type { AppState, FrameworkName, Project, ReasonName, Spec, SpecRecord, Step } from './types.js';
 
 // A change to one of these reruns whatever uses the spec.
@@ -32,13 +33,24 @@ const cacheVersion = (spec: Spec, specs: Array<Spec>): string => {
   return hash(JSON.stringify([spec.type === SpecType.View ? spec.raw : '', fields]));
 };
 
+// What the app's setup depends on. Color values are left out, since the theme file is rewritten without the agent.
+const themeSetup = (project: Project): string => {
+  if (project.style === undefined) {
+    return '';
+  }
+  const { mode, toggle } = parseTheme(project.style);
+  return `Theme: default ${mode}, toggle ${toggle}`;
+};
+
 const record = (spec: Spec, project: Project, framework: FrameworkName): SpecRecord => {
   const names = dependencyNames(spec, project.specs);
   const deps = project.specs.filter(other => names.includes(other.name));
-  const notes = spec.type === SpecType.App ? (project.notes[framework] ?? '') : '';
+  const isApp = spec.type === SpecType.App;
+  const notes = isApp ? (project.notes[framework] ?? '') : '';
+  const theme = isApp ? themeSetup(project) : '';
   return {
     type: spec.type,
-    raw: [spec.raw, spec.code ?? '', notes].filter(Boolean).join('\n'),
+    raw: [spec.raw, spec.code ?? '', notes, theme].filter(Boolean).join('\n'),
     deps: Object.fromEntries(deps.map(other => [other.name, interfaceHash(other)])),
     cacheVersion: cacheVersion(spec, project.specs),
   };

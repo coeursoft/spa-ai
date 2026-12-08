@@ -5,7 +5,7 @@ A task manager: tasks grouped into projects.
 A header with links to Tasks and Projects. Content below, one column on phones.
 
 ## Styling
-Plain CSS, light theme, no UI library.
+Plain CSS, no UI library. Colors, type and spacing come from style.md.
 
 ## Data
 - Base URL: from the VITE_API_URL environment variable, default http://localhost:3001

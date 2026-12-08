@@ -1,6 +1,7 @@
 import { basename } from 'node:path';
 import { Reason, SpecType } from './constants.js';
 import { dependencyNames } from './graph.js';
+import { parseTheme, THEME_PATH } from './style.js';
 import type { FrameworkName, Project, Spec, SpecTypeName, Step } from './types.js';
 
 const CACHE_RULES = `Cache section: "duration" is in seconds. 0 or absent means refetch every time, a positive number means reuse
@@ -32,6 +33,24 @@ export const protectedPath = (spec: Spec): string | undefined => {
   return spec.meta.code ? `src/custom/${basename(spec.meta.code)}` : undefined;
 };
 
+const styleRules = (project: Project, type: SpecTypeName): string => {
+  if (project.style === undefined) {
+    return '';
+  }
+  const { colors, toggle } = parseTheme(project.style);
+  const rules = `Style: ${THEME_PATH} is generated; never edit it. Use its variables and no literal colors:
+${colors.map(color => `var(--color-${color.name})`).join(', ')}, var(--font-family), var(--font-size),
+var(--space-unit) and var(--radius). In a spec, "$name" means var(--color-name).`;
+  if (type !== SpecType.App) {
+    return rules;
+  }
+  const control =
+    toggle === 'yes'
+      ? ' Add a light and dark switch to the header that sets data-theme="light" or "dark" on <html> and is remembered in localStorage.'
+      : '';
+  return `${rules} Import ${THEME_PATH} once for the whole app and set the page background, text color and font from it.${control}`;
+};
+
 const block = (title: string, body: string): string => {
   return `<${title}>\n${body}\n</${title}>`;
 };
@@ -55,6 +74,7 @@ export const stepPrompt = (step: Step, project: Project, framework: FrameworkNam
     frameworkNotes,
     project.notes[framework] ?? '',
     RULES[step.type],
+    styleRules(project, step.type),
     app && app.name !== step.name ? block('app', app.raw) : '',
     step.before === undefined ? '' : block('previous-spec', step.before),
     step.record ? block('spec', step.record.raw) : '',
@@ -67,6 +87,19 @@ export const stepPrompt = (step: Step, project: Project, framework: FrameworkNam
 
 export const retryPrompt = (prompt: string, errors: string): string => {
   return `${prompt}\n\nYour previous attempt failed verification. Fix these errors:\n\n${block('errors', errors)}`;
+};
+
+export const reviewPrompt = (project: Project, framework: FrameworkName, rules: string, fix: boolean): string => {
+  const task = fix
+    ? 'Fix the performance problems you find without changing behavior. Do not run commands.'
+    : 'Do not edit any file. List each problem as: file and line, what happens, how to fix it. If there are none, say "No problems found".';
+  return [
+    `Review the ${framework} app in the current directory for memory leaks, excess rendering, CPU use and other performance problems. ${task}`,
+    ...project.specs
+      .flatMap(spec => protectedPath(spec) ?? [])
+      .map(path => `Never edit ${path}: its author maintains it.`),
+    rules,
+  ].join('\n\n');
 };
 
 export const driftPrompt = (project: Project): string => {

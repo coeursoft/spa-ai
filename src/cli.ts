@@ -7,11 +7,11 @@ import { checkProject } from './check.js';
 import { AgentName, Framework } from './constants.js';
 import { runCommand, serveCommand } from './exec.js';
 import { loadProject } from './load.js';
-import { buildApp, driftApp, openApp, updateApp } from './run.js';
+import { buildApp, driftApp, fixApp, openApp, reviewApp, updateApp } from './run.js';
 import type { AgentId, Config, FrameworkName, RunOptions } from './types.js';
 
 const USAGE =
-  'Usage: spa <check|build|update|drift> [framework] [--dir path] [--agent name] [--allow-dirty] [--no-open]';
+  'Usage: spa <check|build|update|drift|review> [framework] [--dir path] [--agent name] [--performance] [--fix] [--allow-dirty] [--no-open]';
 
 const toAgent = (value: unknown): AgentId => {
   const agent = Object.values(AgentName).find(name => name === value);
@@ -39,6 +39,7 @@ export const parseConfig = (value: unknown): Config => {
         ? config.frameworks.map(toFramework)
         : [Framework.React],
     customCommand: Array.isArray(command) ? command.map(String) : undefined,
+    performance: 'performance' in config && config.performance === true,
   };
 };
 
@@ -56,10 +57,12 @@ export const main = async (argv: Array<string>, log: (line: string) => void): Pr
       agent: { type: 'string' },
       'allow-dirty': { type: 'boolean' },
       'no-open': { type: 'boolean' },
+      performance: { type: 'boolean' },
+      fix: { type: 'boolean' },
     },
   });
   const [command, target] = positionals;
-  if (!['check', 'build', 'update', 'drift'].includes(command)) {
+  if (!['check', 'build', 'update', 'drift', 'review'].includes(command)) {
     log(USAGE);
     return 1;
   }
@@ -78,9 +81,10 @@ export const main = async (argv: Array<string>, log: (line: string) => void): Pr
   const agent = createAgent(values.agent ? toAgent(values.agent) : config.agent, config, runCommand);
   // Without a framework, the command runs for every one in the config, one after another.
   const frameworks = target ? [toFramework(target)] : config.frameworks;
+  const performance = values.performance ?? config.performance;
   const exitCode = await frameworks.reduce<Promise<number>>(async (previous, framework) => {
     const code = await previous;
-    const options: RunOptions = { project, framework, agent, exec: runCommand, log };
+    const options: RunOptions = { project, framework, agent, exec: runCommand, log, performance };
     if (command === 'build') {
       await buildApp(options);
       return code;
@@ -89,9 +93,13 @@ export const main = async (argv: Array<string>, log: (line: string) => void): Pr
       await updateApp(options, values['allow-dirty'] ?? false);
       return code;
     }
-    const drift = await driftApp(options);
-    log(drift.report);
-    if (drift.filesChanged) {
+    if (command === 'review' && values.fix) {
+      await fixApp(options, values['allow-dirty'] ?? false);
+      return code;
+    }
+    const result = command === 'review' ? await reviewApp(options) : await driftApp(options);
+    log(result.report);
+    if (result.filesChanged) {
       log(`Warning: the agent changed files in apps/${framework}. Review them with git.`);
       return 1;
     }
