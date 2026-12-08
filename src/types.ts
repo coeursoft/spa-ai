@@ -32,6 +32,20 @@ export interface Operation {
   params: Array<string>;
 }
 
+export interface LoadParam {
+  // What the source receives.
+  name: string;
+  // Name of the route or query param.
+  param: string;
+  query: boolean;
+}
+
+export interface Load {
+  name: string;
+  source: string;
+  params: Array<LoadParam>;
+}
+
 export interface ColorToken {
   name: string;
   light: string;
