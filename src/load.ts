@@ -11,10 +11,11 @@ const readOptional = (path: string): string | undefined => {
 const readSpec = (root: string, type: SpecTypeName, path: string): Spec => {
   const source = readFileSync(path, 'utf8');
   const spec = parseSpec(type, relative(root, path), source);
-  if (!spec.meta.code) {
-    return spec;
-  }
-  return { ...spec, code: readOptional(resolve(dirname(path), spec.meta.code)) };
+  const code = spec.meta.code.flatMap((file): Array<[string, string]> => {
+    const contents = readOptional(resolve(dirname(path), file));
+    return contents === undefined ? [] : [[file, contents]];
+  });
+  return { ...spec, code: Object.fromEntries(code) };
 };
 
 export const loadProject = (root: string): Project => {

@@ -6,7 +6,9 @@ import { stepPrompt } from './prompt.js';
 
 const task = parseSpec(SpecType.Entity, 't.md', '---\nname: Task\n---\n## Fields\n- `id`: string');
 const store = parseSpec(SpecType.Store, 's.md', '---\nname: tasksStore\nuses: [Task]\n---\n## State\n');
-const secure = parseSpec(SpecType.Storage, 'x.md', '---\nname: secure\ncode: ../custom/secure.ts\n---\n', 'code');
+const secure = parseSpec(SpecType.Storage, 'x.md', '---\nname: secure\ncode: ../custom/secure.ts\n---\n', {
+  '../custom/secure.ts': 'code',
+});
 const project = { root: '.', specs: [task, store, secure], notes: {} };
 const steps = planSteps(project, { specs: {} }, 'react');
 const prompt = (name: string) => {

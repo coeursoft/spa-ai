@@ -11,7 +11,7 @@ export interface SpecMeta {
   pattern?: string;
   store?: string;
   view?: string;
-  code?: string;
+  code: Array<string>;
   route?: string;
 }
 
@@ -23,8 +23,8 @@ export interface Spec {
   meta: SpecMeta;
   sections: Record<string, string>;
   raw: string;
-  // Contents of a custom storage's code file.
-  code?: string;
+  // Contents of each code file, by the path the header gives.
+  code: Record<string, string>;
 }
 
 export interface Operation {

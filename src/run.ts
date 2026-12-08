@@ -2,11 +2,12 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { Reason, SpecType, STATE_FILE } from './constants.js';
+import { codeFile, protectedPath, unsupported } from './custom-code.js';
 import { FRAMEWORKS } from './frameworks.js';
 import { dependencyNames } from './graph.js';
 import { performanceRules } from './performance.js';
 import { applyStep, planSteps } from './plan.js';
-import { driftPrompt, protectedPath, retryPrompt, reviewPrompt, stepPrompt } from './prompt.js';
+import { driftPrompt, retryPrompt, reviewPrompt, stepPrompt } from './prompt.js';
 import { appReadme, README_MARKER } from './readme.js';
 import { parseTheme, themeCss } from './style.js';
 import type { AppServer, AppState, CommandResult, DriftReport, RunOptions, Step } from './types.js';
@@ -97,13 +98,21 @@ const verbFor = (step: Step): string => {
 
 const copyCustomCode = (options: RunOptions): void => {
   options.project.specs.forEach(spec => {
-    const target = protectedPath(spec);
-    if (target && spec.code !== undefined) {
+    const target = protectedPath(spec, options.framework);
+    const source = spec.code[codeFile(spec, options.framework) ?? ''];
+    if (target && source !== undefined) {
       const path = join(appDirectory(options), target);
       mkdirSync(dirname(path), { recursive: true });
-      writeFileSync(path, spec.code);
+      writeFileSync(path, source);
     }
   });
+};
+
+const requireSupported = (options: RunOptions): void => {
+  const errors = unsupported(options.project, options.framework);
+  if (errors.length) {
+    throw new Error(errors.join('\n'));
+  }
 };
 
 // Returns whether the theme file changed.
@@ -235,6 +244,7 @@ const scaffold = async (options: RunOptions): Promise<void> => {
 };
 
 export const buildApp = async (options: RunOptions): Promise<void> => {
+  requireSupported(options);
   await scaffold(options);
   await runSteps(options);
 };
@@ -264,6 +274,7 @@ const requireClean = async (options: RunOptions, allowDirty: boolean): Promise<v
 
 export const updateApp = async (options: RunOptions, allowDirty: boolean): Promise<void> => {
   requireBuilt(options);
+  requireSupported(options);
   await requireClean(options, allowDirty);
   await runSteps(options);
 };
