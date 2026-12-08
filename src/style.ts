@@ -3,8 +3,6 @@ import { SpecType } from './constants.js';
 import { parseSpec, settings } from './parse.js';
 import type { ColorToken, Theme } from './types.js';
 
-export const THEME_PATH = 'src/theme.css';
-
 const HEX = /^#([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 const MODES = ['system', 'light', 'dark'];
 const SYSTEM_FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";

@@ -29,7 +29,12 @@ const readSections = (body: string): Record<string, string> => {
   );
 };
 
-export const parseSpec = (type: SpecTypeName, path: string, source: string, code?: string): Spec => {
+export const parseSpec = (
+  type: SpecTypeName,
+  path: string,
+  source: string,
+  code: Record<string, string> = {},
+): Spec => {
   const raw = source.replaceAll('\r\n', '\n');
   const match = raw.match(HEADER);
   const parsed: unknown = match ? parseYaml(match[1]) : {};
@@ -46,7 +51,7 @@ export const parseSpec = (type: SpecTypeName, path: string, source: string, code
       pattern: text(header.pattern),
       store: text(header.store),
       view: text(header.view),
-      code: text(header.code),
+      code: list(header.code),
       route: text(header.route),
     },
     sections: readSections(match ? raw.slice(match[0].length) : raw),

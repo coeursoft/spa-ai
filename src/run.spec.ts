@@ -194,3 +194,25 @@ describe('driftApp', () => {
     expect(result).toEqual({ report: 'report', filesChanged: true });
   });
 });
+
+describe('dioxus', () => {
+  it('verifies with cargo and writes the theme to assets', async () => {
+    const { options } = setup([true]);
+    const appDir = join(options.project.root, 'apps', 'dioxus');
+    mkdirSync(appDir, { recursive: true });
+    writeFileSync(join(appDir, 'Cargo.toml'), '');
+    const commands: Array<string> = [];
+    const style = '## Colors\n| token | light | dark |\n| --- | --- | --- |\n| primary | #000000 | #ffffff |';
+    await buildApp({
+      ...options,
+      framework: 'dioxus',
+      project: { ...options.project, style },
+      exec: async command => {
+        commands.push(command.join(' '));
+        return { ok: true, output: '' };
+      },
+    });
+    expect(commands).toEqual(['cargo fetch', 'cargo check --target wasm32-unknown-unknown']);
+    expect(existsSync(join(appDir, 'assets/theme.css'))).toBe(true);
+  });
+});

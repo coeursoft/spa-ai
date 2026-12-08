@@ -11,6 +11,7 @@ Covers the tool with a real agent. Run from the repository root, with `json-serv
 | S4 | Performance review reports without editing, and fixes on request | never |
 | S5 | The style guide drives light and dark mode | never |
 | S6 | Route params load a page's data | never |
+| S7 | Dioxus builds the same task app | never |
 
 ## S1: Build creates a working task app
 
@@ -53,3 +54,10 @@ Covers the tool with a real agent. Run from the repository root, with `json-serv
 2. Open `/tasks/nope`. Expected: "Task not found".
 3. Open `/?project=<id of a project>`. Expected: only that project's open tasks. Remove the query. Expected: all.
 4. Go from one task to another with the browser's back and forward. Expected: the shown task follows the address.
+
+## S7: Dioxus builds the same task app
+
+1. Run `pnpm spa build dioxus --dir examples/tasks`. Expected: every step passes and the app opens.
+2. Repeat S1 step 3, S5 steps 1 and 2, and S6 in this app. Expected: the same results.
+3. Open `examples/tasks/apps/dioxus/README.md` and follow it in a new terminal. Expected: the app starts.
+4. Check `src/custom/session_copy.rs`. Expected: identical to the file in `examples/tasks/custom/`.

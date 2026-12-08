@@ -2,16 +2,17 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { Reason, SpecType, STATE_FILE } from './constants.js';
+import { codeFile, protectedPath, unsupported } from './custom-code.js';
 import { FRAMEWORKS } from './frameworks.js';
 import { dependencyNames } from './graph.js';
 import { performanceRules } from './performance.js';
 import { applyStep, planSteps } from './plan.js';
-import { driftPrompt, protectedPath, retryPrompt, reviewPrompt, stepPrompt } from './prompt.js';
+import { driftPrompt, retryPrompt, reviewPrompt, stepPrompt } from './prompt.js';
 import { appReadme, README_MARKER } from './readme.js';
-import { parseTheme, THEME_PATH, themeCss } from './style.js';
+import { parseTheme, themeCss } from './style.js';
 import type { AppServer, AppState, CommandResult, DriftReport, RunOptions, Step } from './types.js';
 
-const IGNORED = ['node_modules', 'dist', '.angular', '.svelte-kit'];
+const IGNORED = ['node_modules', 'dist', '.angular', '.svelte-kit', 'target'];
 const HEARTBEAT_MS = 30_000;
 
 const appDirectory = ({ project, framework }: RunOptions): string => {
@@ -97,13 +98,21 @@ const verbFor = (step: Step): string => {
 
 const copyCustomCode = (options: RunOptions): void => {
   options.project.specs.forEach(spec => {
-    const target = protectedPath(spec);
-    if (target && spec.code !== undefined) {
+    const target = protectedPath(spec, options.framework);
+    const source = spec.code[codeFile(spec, options.framework) ?? ''];
+    if (target && source !== undefined) {
       const path = join(appDirectory(options), target);
       mkdirSync(dirname(path), { recursive: true });
-      writeFileSync(path, spec.code);
+      writeFileSync(path, source);
     }
   });
+};
+
+const requireSupported = (options: RunOptions): void => {
+  const errors = unsupported(options.project, options.framework);
+  if (errors.length) {
+    throw new Error(errors.join('\n'));
+  }
 };
 
 // Returns whether the theme file changed.
@@ -112,7 +121,7 @@ const writeTheme = (options: RunOptions): boolean => {
   if (style === undefined) {
     return false;
   }
-  const path = join(appDirectory(options), THEME_PATH);
+  const path = join(appDirectory(options), FRAMEWORKS[options.framework].themePath);
   const css = themeCss(parseTheme(style));
   if (existsSync(path) && readFileSync(path, 'utf8') === css) {
     return false;
@@ -199,7 +208,7 @@ const runSteps = async (options: RunOptions): Promise<void> => {
   const steps = planSteps(options.project, state, options.framework, options.rerun);
   writeReadme(options);
   if (writeTheme(options)) {
-    options.log(`Wrote ${THEME_PATH} from spec/style.md`);
+    options.log(`Wrote ${FRAMEWORKS[options.framework].themePath} from spec/style.md`);
   }
   if (!steps.length) {
     options.log('Nothing for the agent to do');
@@ -221,7 +230,7 @@ const runSteps = async (options: RunOptions): Promise<void> => {
 
 const scaffold = async (options: RunOptions): Promise<void> => {
   const appDir = appDirectory(options);
-  if (existsSync(join(appDir, 'package.json'))) {
+  if (existsSync(join(appDir, FRAMEWORKS[options.framework].manifest))) {
     return;
   }
   const definition = FRAMEWORKS[options.framework];
@@ -235,6 +244,7 @@ const scaffold = async (options: RunOptions): Promise<void> => {
 };
 
 export const buildApp = async (options: RunOptions): Promise<void> => {
+  requireSupported(options);
   await scaffold(options);
   await runSteps(options);
 };
@@ -264,6 +274,7 @@ const requireClean = async (options: RunOptions, allowDirty: boolean): Promise<v
 
 export const updateApp = async (options: RunOptions, allowDirty: boolean): Promise<void> => {
   requireBuilt(options);
+  requireSupported(options);
   await requireClean(options, allowDirty);
   await runSteps(options);
 };

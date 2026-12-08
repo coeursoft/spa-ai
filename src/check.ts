@@ -16,7 +16,7 @@ const requiredSections = (spec: Spec): Array<string> => {
     return ['Fields'];
   }
   if (spec.type === SpecType.Storage) {
-    return spec.meta.code ? [] : ['Behavior'];
+    return spec.meta.code.length ? [] : ['Behavior'];
   }
   if (spec.type === SpecType.Component || spec.type === SpecType.Page) {
     return spec.meta.pattern ? [] : ['Behavior'];
@@ -32,7 +32,7 @@ const headerErrors = (spec: Spec): Array<string> => {
     ...(spec.name ? [] : ['missing "name"']),
     ...(spec.declaredType === spec.type ? [] : [`"type" must be "${spec.type}"`]),
     ...(spec.type === SpecType.Page && !spec.meta.route ? ['a page needs a "route"'] : []),
-    ...(spec.meta.code && spec.code === undefined ? [`code file "${spec.meta.code}" does not exist`] : []),
+    ...spec.meta.code.filter(file => spec.code[file] === undefined).map(file => `code file "${file}" does not exist`),
   ];
 };
 

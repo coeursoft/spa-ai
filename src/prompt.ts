@@ -1,8 +1,9 @@
-import { basename } from 'node:path';
 import { Reason, SpecType } from './constants.js';
+import { protectedPath } from './custom-code.js';
+import { FRAMEWORKS } from './frameworks.js';
 import { dependencyNames } from './graph.js';
-import { parseTheme, THEME_PATH } from './style.js';
-import type { FrameworkName, Project, Spec, SpecTypeName, Step } from './types.js';
+import { parseTheme } from './style.js';
+import type { FrameworkName, Project, SpecTypeName, Step } from './types.js';
 
 const CACHE_RULES = `Cache section: "duration" is in seconds. 0 or absent means refetch every time, a positive number means reuse
 until that old, "forever" means fetch once and refetch only on refresh. "storage" is none (default, memory only),
@@ -25,8 +26,8 @@ and error states. Pass what you load to components as props; components do not r
 const RULES: Record<SpecTypeName, string> = {
   app: 'Set up what the whole app shares: layout, routing, styling, and the API client from the Data section. Read secrets from environment variables.',
   entity: 'Create the entity type and one function per operation. The key identifies an item.',
-  storage: `Every storage offers asynchronous get, set, remove and clear. If the header has "code", that file is
-already in src/custom/: leave it as it is. Otherwise write the storage from the Behavior section, in src/storage/.`,
+  storage: `Every storage offers asynchronous get, set, remove and clear. If a file for this storage is named above as
+never to be edited, use it as it is. Otherwise write the storage from the Behavior section, in src/storage/.`,
   store: `Create the store with its State and Actions. Find, replace and remove items by key. A write marks every view
 that depends on the store as out of date. ${CACHE_RULES}`,
   view: `Create read-only derived data from the stores and views it uses, applying Slice and Params. It is loading until
@@ -36,16 +37,12 @@ once if it is on screen. ${CACHE_RULES}`,
   page: `Create the page and register its route. ${LOAD_RULES} ${PATTERN_RULES}`,
 };
 
-export const protectedPath = (spec: Spec): string | undefined => {
-  return spec.meta.code ? `src/custom/${basename(spec.meta.code)}` : undefined;
-};
-
-const styleRules = (project: Project, type: SpecTypeName): string => {
+const styleRules = (project: Project, type: SpecTypeName, themePath: string): string => {
   if (project.style === undefined) {
     return '';
   }
   const { colors, toggle } = parseTheme(project.style);
-  const rules = `Style: ${THEME_PATH} is generated; never edit it. Use its variables and no literal colors:
+  const rules = `Style: ${themePath} is generated; never edit it. Use its variables and no literal colors:
 ${colors.map(color => `var(--color-${color.name})`).join(', ')}, var(--font-family), var(--font-size),
 var(--space-unit) and var(--radius). In a spec, "$name" means var(--color-name).`;
   if (type !== SpecType.App) {
@@ -55,7 +52,7 @@ var(--space-unit) and var(--radius). In a spec, "$name" means var(--color-name).
     toggle === 'yes'
       ? ' Add a light and dark switch to the header that sets data-theme="light" or "dark" on <html> and is remembered in localStorage.'
       : '';
-  return `${rules} Import ${THEME_PATH} once for the whole app and set the page background, text color and font from it.${control}`;
+  return `${rules} Import ${themePath} once for the whole app and set the page background, text color and font from it.${control}`;
 };
 
 const block = (title: string, body: string): string => {
@@ -67,7 +64,7 @@ export const stepPrompt = (step: Step, project: Project, framework: FrameworkNam
   const app = project.specs.find(item => item.type === SpecType.App);
   const names = spec ? dependencyNames(spec, project.specs) : [];
   const dependencies = project.specs.filter(item => names.includes(item.name));
-  const custom = project.specs.flatMap(item => protectedPath(item) ?? []);
+  const custom = project.specs.flatMap(item => protectedPath(item, framework) ?? []);
   const task =
     step.reason === Reason.Removed
       ? `The ${step.type} "${step.name}" was removed from the specs. Delete its code and every use of it.`
@@ -77,13 +74,13 @@ export const stepPrompt = (step: Step, project: Project, framework: FrameworkNam
           ? `The spec of the ${step.type} "${step.name}" has not changed. Bring its existing code in line with the spec and the rules below, such as the style rules. Keep hand edits that they do not contradict.`
           : `Update the existing code for the ${step.type} "${step.name}" (${step.reason}). Keep hand edits that the specs do not contradict.`;
   return [
-    `You are working in an existing ${framework} TypeScript app in the current directory. ${task}`,
+    `You are working in an existing ${framework} ${FRAMEWORKS[framework].language} app in the current directory. ${task}`,
     'Change only what this task needs. Do not run commands.',
     ...custom.map(path => `Never edit ${path}: its author maintains it.`),
     frameworkNotes,
     project.notes[framework] ?? '',
     RULES[step.type],
-    styleRules(project, step.type),
+    styleRules(project, step.type, FRAMEWORKS[framework].themePath),
     app && app.name !== step.name ? block('app', app.raw) : '',
     step.before === undefined || step.reason === Reason.Rerun ? '' : block('previous-spec', step.before),
     step.record ? block('spec', step.record.raw) : '',
@@ -105,7 +102,7 @@ export const reviewPrompt = (project: Project, framework: FrameworkName, rules: 
   return [
     `Review the ${framework} app in the current directory for memory leaks, excess rendering, CPU use and other performance problems. ${task}`,
     ...project.specs
-      .flatMap(spec => protectedPath(spec) ?? [])
+      .flatMap(spec => protectedPath(spec, framework) ?? [])
       .map(path => `Never edit ${path}: its author maintains it.`),
     rules,
   ].join('\n\n');

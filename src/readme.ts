@@ -24,12 +24,13 @@ const backend = (data: string, hasDataFile: boolean): Array<string> => {
 };
 
 export const appReadme = (project: Project, framework: FrameworkName, hasDataFile: boolean): string => {
-  const { install, dev, verify } = FRAMEWORKS[framework];
+  const { install, dev, verify, requires } = FRAMEWORKS[framework];
   const app = project.specs.find(spec => spec.type === SpecType.App);
   return [
     README_MARKER,
     `# ${framework} app`,
     ...(app?.sections.Purpose ? [app.sections.Purpose] : []),
+    ...(requires ? ['## Before you start', requires] : []),
     '## Run it locally',
     'From this folder:',
     code(install.join(' '), dev.join(' ')),

@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { Reason, SpecType } from './constants.js';
+import { codeFile } from './custom-code.js';
 import { dependencyNames, orderSpecs } from './graph.js';
 import { parseTheme } from './style.js';
 import type { AppState, FrameworkName, Project, ReasonName, Spec, SpecRecord, Step } from './types.js';
@@ -48,9 +49,10 @@ const record = (spec: Spec, project: Project, framework: FrameworkName): SpecRec
   const isApp = spec.type === SpecType.App;
   const notes = isApp ? (project.notes[framework] ?? '') : '';
   const theme = isApp ? themeSetup(project) : '';
+  const code = spec.code[codeFile(spec, framework) ?? ''] ?? '';
   return {
     type: spec.type,
-    raw: [spec.raw, spec.code ?? '', notes, theme].filter(Boolean).join('\n'),
+    raw: [spec.raw, code, notes, theme].filter(Boolean).join('\n'),
     deps: Object.fromEntries(deps.map(other => [other.name, interfaceHash(other)])),
     cacheVersion: cacheVersion(spec, project.specs),
   };

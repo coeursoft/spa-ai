@@ -15,6 +15,8 @@ that break memoization on each render, and keep state as close to where it is us
 and use $state.raw for large data that is replaced, not mutated.`,
   [Framework.Solid]: `Solid: use createMemo for computed values, onCleanup in effects, <For> for lists, and do not
 destructure props, which loses reactivity.`,
+  [Framework.Dioxus]: `Dioxus: use use_memo for computed values, never write a signal that the same effect or memo reads,
+give list items a stable key, read signals as low in the tree as possible, and do not clone large data on each render.`,
   [Framework.Angular]: `Angular: use OnPush change detection, signals and computed, track in @for, and end subscriptions
 with takeUntilDestroyed or the async pipe. Do not call costly functions from templates.`,
 };

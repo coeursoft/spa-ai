@@ -11,6 +11,7 @@ export const SpecType = {
 
 export const Framework = {
   Angular: 'angular',
+  Dioxus: 'dioxus',
   React: 'react',
   Solid: 'solid',
   Svelte: 'svelte',
